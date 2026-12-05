@@ -1,4 +1,4 @@
 suspendu
-montant: 
+montant: 50.000 FCFA
 date: 
-whatsapp: 
+whatsapp: +241077080063
