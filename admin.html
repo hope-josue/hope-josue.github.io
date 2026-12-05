@@ -312,7 +312,7 @@ html.hj-locked,html.hj-locked body{overflow:hidden!important}
   function lire(t){
     var l=t.split(/\r?\n/), o={s:'actif'}, w=(l[0]||'').trim().toLowerCase();
     if(w.indexOf('suspendu')===0) o.s='suspendu'; else if(w.indexOf('rappel')===0) o.s='rappel';
-    l.slice(1).forEach(function(x){ var m=x.match(/^\s*(montant|date|whatsapp)\s*:\s*(.+?)\s*$/i); if(m) o[m[1].toLowerCase()]=m[2]; });
+    l.slice(1).forEach(function(x){ var m=x.match(/^\s*(montant|date|whatsapp)\s*:\s*(.+?)\s*$/i); if(m&&m[2].trim()) o[m[1].toLowerCase()]=m[2].trim(); });
     return o;
   }
   function remplir(o){
