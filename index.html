@@ -1087,5 +1087,72 @@ function ouvrirFairePart(){
   setTimeout(function(){ intro.remove(); }, 3700);
 }
 </script>
+
+<!-- ══ INTERRUPTEUR DE SERVICE (géré par Aurélis Digital via statut.txt) ══ -->
+<style>
+#hj-lock,#hj-warn{position:fixed;inset:0;z-index:2147483647;display:none;align-items:center;justify-content:center;padding:24px;font-family:'Cormorant Garamond',Georgia,serif;color:#eef4ff;text-align:center}
+#hj-lock{background:radial-gradient(ellipse 80% 60% at 50% 35%,#12284a,#08111f 70%)}
+#hj-warn{background:rgba(5,10,20,0.78);z-index:2147483646}
+#hj-lock .b,#hj-warn .b{max-width:420px;width:100%;border:1px solid rgba(201,168,76,0.45);border-radius:8px;padding:32px 24px;background:rgba(12,26,48,0.95)}
+#hj-lock .i,#hj-warn .i{width:54px;height:54px;margin:0 auto 16px;border-radius:50%;border:1px solid rgba(201,168,76,0.6);display:flex;align-items:center;justify-content:center;color:#e8c46a;font-size:24px}
+#hj-lock h1,#hj-warn h1{font-family:'Playfair Display',Georgia,serif;font-weight:600;font-size:22px;margin:0 0 12px}
+#hj-lock p,#hj-warn p{font-size:16.5px;line-height:1.65;color:#c9d8ee;margin:0 0 10px}
+#hj-lock p b,#hj-warn p b{color:#e8c46a;font-weight:600}
+#hj-lock .ok,#hj-warn .ok{font-size:14.5px;color:#9fb6d6;font-style:italic}
+.hj-btn{display:block;width:100%;margin-top:14px;padding:13px 16px;border-radius:6px;border:0;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;text-decoration:none;box-sizing:border-box}
+.hj-btn.wa{background:#25D366;color:#06260f}
+.hj-btn.gh{background:transparent;border:1px solid rgba(201,168,76,0.5);color:#e8c46a}
+#hj-lock small,#hj-warn small{display:block;margin-top:18px;font-size:11px;letter-spacing:3px;text-transform:uppercase;color:rgba(201,168,76,0.7)}
+html.hj-locked,html.hj-locked body{overflow:hidden!important}
+</style>
+<div id="hj-lock" role="alertdialog" aria-modal="true"><div class="b"><div class="i">✦</div>
+<h1>Service momentanément indisponible</h1>
+<p>Ce service est temporairement suspendu.<br>Il sera rétabli dès que possible.</p>
+<small>Aurélis Digital</small></div></div>
+<script>
+(function(){
+  var K='hj_statut2', MODE='public';
+  function lire(t){
+    var l=t.split(/\r?\n/), o={s:'actif'}, w=(l[0]||'').trim().toLowerCase();
+    if(w.indexOf('suspendu')===0) o.s='suspendu'; else if(w.indexOf('rappel')===0) o.s='rappel';
+    l.slice(1).forEach(function(x){ var m=x.match(/^\s*(montant|date|whatsapp)\s*:\s*(.+?)\s*$/i); if(m) o[m[1].toLowerCase()]=m[2]; });
+    return o;
+  }
+  function remplir(o){
+    document.querySelectorAll('.hj-m').forEach(function(e){ e.textContent=o.montant?' de '+o.montant:''; });
+    document.querySelectorAll('.hj-d').forEach(function(e){ e.textContent=o.date?'avant le '+o.date:'dans les prochains jours'; });
+    var n=(o.whatsapp||'').replace(/\D/g,'');
+    document.querySelectorAll('.hj-wa').forEach(function(a){
+      if(!n){ a.style.display='none'; return; }
+      a.style.display='block';
+      a.href='https://wa.me/'+n+'?text='+encodeURIComponent('Bonjour, je souhaite régler le solde du service mariage Hope & Josué.');
+    });
+  }
+  function appliquer(o){
+    if(!o) return;
+    var lock=(o.s==='suspendu');
+    remplir(o);
+    document.getElementById('hj-lock').style.display=lock?'flex':'none';
+    document.documentElement.classList.toggle('hj-locked',lock);
+    var w=document.getElementById('hj-warn');
+    if(w){ var vu=false; try{ vu=sessionStorage.getItem('hj_warn_vu')==='1'; }catch(e){}
+      w.style.display=(o.s==='rappel'&&!vu)?'flex':'none';
+      if(o.s==='rappel'){ try{ sessionStorage.setItem('hj_warn_vu','1'); }catch(e){} } }
+    if(lock){ try{ if(window.html5QrCode&&html5QrCode.stop) html5QrCode.stop().catch(function(){}); }catch(e){} }
+  }
+  var connu=null; try{ connu=JSON.parse(localStorage.getItem(K)); }catch(e){}
+  appliquer(connu);                                   // dernier état connu, même sans internet
+  function verifier(){
+    fetch('statut.txt?v='+Date.now(),{cache:'no-store'}).then(function(r){ return r.ok?r.text():null; }).then(function(t){
+      if(t===null) return;                             // fichier introuvable : on ne change rien
+      var o=lire(t);
+      try{ localStorage.setItem(K,JSON.stringify(o)); }catch(e){}
+      appliquer(o);
+    }).catch(function(){});                            // pas de réseau : on garde le dernier état connu
+  }
+  verifier();
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) verifier(); });
+})();
+</script>
 </body>
 </html>
